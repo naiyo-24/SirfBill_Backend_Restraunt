@@ -340,31 +340,51 @@ def generate_bill_pdf(order, outlet, table_name="Takeaway") -> str:
         [Paragraph("<b>ITEM</b>", left_bold), Paragraph("<b>QTY</b>", left_bold), Paragraph("<b>RATE</b>", right_bold), Paragraph("<b>TOTAL</b>", right_bold)]
     ]
 
-    # Consolidate duplicate order lines by (item_name, variant_name, unit_price)
+    # Consolidate duplicate order lines by (item_name, variant_name, unit_price, modifiers)
     consolidated_lines = {}
     for line in order.lines:
         item_title = line.item_name
         if line.variant_name and line.variant_name != "Standard":
             item_title += f" ({line.variant_name})"
-        effective_rate = float(line.unit_price) + float(getattr(line, 'modifier_price', 0.0) or 0.0)
+        
+        base_unit_price = float(line.unit_price)
+        modifier_unit_price = float(getattr(line, 'modifier_price', 0.0) or 0.0)
+        effective_rate = base_unit_price + modifier_unit_price
         base_line_total = effective_rate * int(line.quantity)
-        key = (item_title, effective_rate)
+
+        mods_list = line.selected_modifiers or []
+        mods_title = ""
+        if mods_list:
+            mods_title = "+ " + ", ".join([f"{m.get('name', 'Addon')} (Rs.{int(float(m.get('price', 0)))})" for m in mods_list])
+
+        key = (item_title, mods_title, effective_rate)
         if key in consolidated_lines:
             consolidated_lines[key]['qty'] += int(line.quantity)
             consolidated_lines[key]['total'] += base_line_total
         else:
             consolidated_lines[key] = {
                 'title': item_title,
+                'mods': mods_title,
+                'base_price': base_unit_price,
+                'mod_price': modifier_unit_price,
                 'qty': int(line.quantity),
                 'price': effective_rate,
                 'total': base_line_total
             }
 
     for item in consolidated_lines.values():
+        title_content = [Paragraph(item['title'], left_regular)]
+        if item['mods']:
+            title_content.append(Paragraph(f"<font size=6.5 color='#22c55e'><b>{item['mods']}</b></font>", left_regular))
+
+        rate_content = [Paragraph(f"{item['price']:.2f}", right_regular)]
+        if item['mod_price'] > 0:
+            rate_content.append(Paragraph(f"<font size=5.5 color='#64748b'>({int(item['base_price'])}+{int(item['mod_price'])})</font>", right_regular))
+
         lines_data.append([
-            Paragraph(item['title'], left_regular),
+            title_content,
             Paragraph(str(item['qty']), left_regular),
-            Paragraph(f"{item['price']:.2f}", right_regular),
+            rate_content,
             Paragraph(f"{item['total']:.2f}", right_regular),
         ])
 
