@@ -245,6 +245,7 @@ def create_menu_item(
         tax_rate=payload.tax_rate or Decimal("5.00"),
         price=payload.price or Decimal("0.00"),
         badge=payload.badge,
+        addons=payload.addons if payload.addons is not None else [],
         is_available=payload.is_available,
         is_active=payload.is_active
     )
@@ -306,7 +307,7 @@ def update_menu_item(
         item.price = dump["price"]
 
     # Set remaining fields
-    standard_fields = ["name", "short_code", "description", "image_url", "badge", "prep_station", "tax_rate", "is_available", "is_active"]
+    standard_fields = ["name", "short_code", "description", "image_url", "badge", "prep_station", "tax_rate", "is_available", "is_active", "addons"]
     for field in standard_fields:
         if field in dump and dump[field] is not None:
             val = dump[field]

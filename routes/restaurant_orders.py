@@ -3,6 +3,7 @@ from uuid import UUID
 from datetime import datetime
 from decimal import Decimal, ROUND_HALF_UP
 from fastapi import APIRouter, Depends, HTTPException, status, Query
+from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 
 from models.database import get_db
@@ -1545,14 +1546,14 @@ def get_customer_table_info(
         raise HTTPException(status_code=404, detail="Restaurant outlet not found.")
 
     active_order = None
-    if (table.status or "").upper() == "OCCUPIED":
+    if (table.status or "").upper() in ("OCCUPIED", "RESERVED"):
         active_statuses = ["PENDING_CONFIRMATION", "OPEN", "IN_KITCHEN", "SENT_TO_KITCHEN", "HOLD", "READY", "SERVED"]
         active_order = (
             db.query(RestaurantOrder)
             .options(joinedload(RestaurantOrder.lines))
             .filter(RestaurantOrder.table_id == table.id)
             .filter(RestaurantOrder.status.in_(active_statuses))
-            .filter(RestaurantOrder.payment_status != "PAID")
+            .filter(or_(RestaurantOrder.payment_status.is_(None), RestaurantOrder.payment_status != "PAID"))
             .order_by(RestaurantOrder.created_at.desc())
             .first()
         )
@@ -1647,22 +1648,11 @@ def get_customer_table_active_order(
         .options(joinedload(RestaurantOrder.lines))
         .filter(RestaurantOrder.table_id == table_id)
         .filter(RestaurantOrder.status.in_(active_statuses))
+        .filter(or_(RestaurantOrder.payment_status.is_(None), RestaurantOrder.payment_status != "PAID"))
         .order_by(RestaurantOrder.created_at.desc())
         .first()
     )
-    if not order:
-        recent = (
-            db.query(RestaurantOrder)
-            .options(joinedload(RestaurantOrder.lines))
-            .filter(RestaurantOrder.table_id == table_id)
-            .filter(RestaurantOrder.status == "COMPLETED")
-            .order_by(RestaurantOrder.updated_at.desc())
-            .first()
-        )
-        if recent and recent.updated_at:
-            if (get_current_time() - recent.updated_at).total_seconds() <= 2700:
-                return recent
-        return None
+    # Once an order is COMPLETED, PAID, or table is settled, do NOT return it to new table guests
     return order
 
 
@@ -1713,6 +1703,7 @@ def get_customer_menu(
             "description": item.description,
             "price": float(item.price or 0.0),
             "variant_prices": item.variant_prices,
+            "addons": item.addons or [],
             "badge": item.badge,
             "item_type": item.item_type,
             "is_veg": (item.item_type == "VEG"),
@@ -1790,16 +1781,15 @@ def customer_place_order(
             db.flush()
             resolved_customer_id = cust.id
 
-    # Check if this table is OCCUPIED and already has an active unpaid order — if so, append new items to it
-    order = None
-    if (table.status or "").upper() == "OCCUPIED":
-        active_statuses = ["PENDING_CONFIRMATION", "OPEN", "IN_KITCHEN", "SENT_TO_KITCHEN", "READY", "SERVED"]
-        order = db.query(RestaurantOrder).filter(
-            RestaurantOrder.table_id == table.id,
-            RestaurantOrder.outlet_id == outlet.id,
-            RestaurantOrder.status.in_(active_statuses),
-            RestaurantOrder.payment_status != "PAID",
-        ).order_by(RestaurantOrder.created_at.desc()).first()
+    # Check if this table already has an active unpaid order (from any guest sitting at this table)
+    # If so, append new items to the shared table order
+    active_statuses = ["PENDING_CONFIRMATION", "OPEN", "IN_KITCHEN", "SENT_TO_KITCHEN", "HOLD", "READY", "SERVED"]
+    order = db.query(RestaurantOrder).filter(
+        RestaurantOrder.table_id == table.id,
+        RestaurantOrder.outlet_id == outlet.id,
+        RestaurantOrder.status.in_(active_statuses),
+        or_(RestaurantOrder.payment_status.is_(None), RestaurantOrder.payment_status != "PAID")
+    ).order_by(RestaurantOrder.created_at.desc()).first()
 
     if order:
         order.status = "PENDING_CONFIRMATION"

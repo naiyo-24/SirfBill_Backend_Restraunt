@@ -76,6 +76,7 @@ class RestaurantMenuItemCreate(RestaurantMenuItemBase):
     is_veg: Optional[bool] = None
     badge: Optional[str] = None
     prices: List[RestaurantItemPriceCreate] = []
+    addons: Optional[List[dict]] = []
     modifier_group_ids: List[UUID] = []
 
     model_config = ConfigDict(extra="allow")
@@ -92,6 +93,7 @@ class RestaurantMenuItemUpdate(BaseModel):
     badge: Optional[str] = None
     prep_station: Optional[str] = None
     tax_rate: Optional[Decimal] = None
+    addons: Optional[List[dict]] = None
     is_available: Optional[bool] = None
     is_active: Optional[bool] = None
 
@@ -103,6 +105,7 @@ class RestaurantMenuItemResponse(RestaurantMenuItemBase):
     tenant_id: UUID
     category_id: Optional[UUID] = None
     prices: List[RestaurantItemPriceResponse] = []
+    addons: Optional[List[dict]] = []
     created_at: datetime
     updated_at: datetime
 

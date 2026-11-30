@@ -675,6 +675,7 @@ def upgrade() -> None:
         sa.Column('takeaway_price', sa.Numeric(precision=10, scale=2), nullable=True),
         sa.Column('delivery_price', sa.Numeric(precision=10, scale=2), nullable=True),
         sa.Column('variant_prices', sa.JSON(), nullable=True),
+        sa.Column('addons', sa.JSON(), nullable=True),
         sa.Column('badge', sa.String(length=50), nullable=True),
         sa.Column('is_available', sa.Boolean(), nullable=False),
         sa.Column('is_active', sa.Boolean(), nullable=False),
@@ -1169,6 +1170,7 @@ def upgrade() -> None:
         "ALTER TABLE restaurant_menu_items ADD COLUMN IF NOT EXISTS takeaway_price NUMERIC(10, 2);",
         "ALTER TABLE restaurant_menu_items ADD COLUMN IF NOT EXISTS delivery_price NUMERIC(10, 2);",
         "ALTER TABLE restaurant_menu_items ADD COLUMN IF NOT EXISTS variant_prices JSON;",
+        "ALTER TABLE restaurant_menu_items ADD COLUMN IF NOT EXISTS addons JSON DEFAULT '[]'::json;",
         "ALTER TABLE restaurant_menu_items ADD COLUMN IF NOT EXISTS badge VARCHAR(50);",
         "ALTER TABLE restaurant_menu_items ADD COLUMN IF NOT EXISTS is_available BOOLEAN DEFAULT TRUE;",
 

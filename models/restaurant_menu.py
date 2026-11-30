@@ -47,6 +47,7 @@ class RestaurantMenuItem(Base):
     takeaway_price = Column(Numeric(10, 2), nullable=True)
     delivery_price = Column(Numeric(10, 2), nullable=True)
     variant_prices = Column(JSON, default=list, nullable=True)
+    addons = Column(JSON, default=list, nullable=True)  # e.g. [{"name": "Extra Cheese", "price": 40.0, "is_available": true}]
     badge = Column(String(50), nullable=True) # E.g. Popular, Bestseller, Chef Special
 
     is_available = Column(Boolean, default=True, nullable=False)
