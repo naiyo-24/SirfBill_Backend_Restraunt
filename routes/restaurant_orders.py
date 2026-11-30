@@ -77,8 +77,9 @@ def _calculate_line_item(db: Session, item_id: UUID, variant_name: str, quantity
     for mod in modifiers_input:
         m_price = Decimal(str(mod.price))
         modifier_price += m_price
+        mod_id = str(mod.modifier_option_id) if mod.modifier_option_id else "00000000-0000-0000-0000-000000000000"
         selected_modifiers.append({
-            "id": str(mod.modifier_option_id),
+            "id": mod_id,
             "name": mod.name,
             "price": float(m_price)
         })

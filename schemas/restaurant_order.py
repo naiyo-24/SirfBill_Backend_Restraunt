@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 # Order Line Schemas
 class OrderLineModifierInput(BaseModel):
-    modifier_option_id: UUID
+    modifier_option_id: Optional[UUID] = None
     name: str
     price: Decimal = Decimal("0.00")
 
