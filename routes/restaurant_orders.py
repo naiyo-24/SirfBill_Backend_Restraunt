@@ -1553,7 +1553,7 @@ def get_customer_table_info(
             .options(joinedload(RestaurantOrder.lines))
             .filter(RestaurantOrder.table_id == table.id)
             .filter(RestaurantOrder.status.in_(active_statuses))
-            .filter(or_(RestaurantOrder.payment_status.is_(None), RestaurantOrder.payment_status != "PAID"))
+            .filter(RestaurantOrder.paid_amount < RestaurantOrder.grand_total)
             .order_by(RestaurantOrder.created_at.desc())
             .first()
         )
@@ -1648,7 +1648,7 @@ def get_customer_table_active_order(
         .options(joinedload(RestaurantOrder.lines))
         .filter(RestaurantOrder.table_id == table_id)
         .filter(RestaurantOrder.status.in_(active_statuses))
-        .filter(or_(RestaurantOrder.payment_status.is_(None), RestaurantOrder.payment_status != "PAID"))
+        .filter(RestaurantOrder.paid_amount < RestaurantOrder.grand_total)
         .order_by(RestaurantOrder.created_at.desc())
         .first()
     )
@@ -1788,7 +1788,7 @@ def customer_place_order(
         RestaurantOrder.table_id == table.id,
         RestaurantOrder.outlet_id == outlet.id,
         RestaurantOrder.status.in_(active_statuses),
-        or_(RestaurantOrder.payment_status.is_(None), RestaurantOrder.payment_status != "PAID")
+        RestaurantOrder.paid_amount < RestaurantOrder.grand_total
     ).order_by(RestaurantOrder.created_at.desc()).first()
 
     if order:
