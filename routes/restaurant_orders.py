@@ -1547,17 +1547,17 @@ def get_customer_table_info(
         raise HTTPException(status_code=404, detail="Restaurant outlet not found.")
 
     active_order = None
-    if (table.status or "").upper() in ("OCCUPIED", "RESERVED"):
-        active_statuses = ["PENDING_CONFIRMATION", "OPEN", "IN_KITCHEN", "SENT_TO_KITCHEN", "HOLD", "READY", "SERVED"]
-        active_order = (
-            db.query(RestaurantOrder)
-            .options(joinedload(RestaurantOrder.lines))
-            .filter(RestaurantOrder.table_id == table.id)
-            .filter(RestaurantOrder.status.in_(active_statuses))
-            .filter(RestaurantOrder.paid_amount < RestaurantOrder.grand_total)
-            .order_by(RestaurantOrder.created_at.desc())
-            .first()
-        )
+    # Look for any active unpaid order on this table regardless of table.status
+    active_statuses = ["PENDING_CONFIRMATION", "OPEN", "IN_KITCHEN", "SENT_TO_KITCHEN", "HOLD", "READY", "SERVED"]
+    active_order = (
+        db.query(RestaurantOrder)
+        .options(joinedload(RestaurantOrder.lines))
+        .filter(RestaurantOrder.table_id == table.id)
+        .filter(RestaurantOrder.status.in_(active_statuses))
+        .filter(RestaurantOrder.paid_amount < RestaurantOrder.grand_total)
+        .order_by(RestaurantOrder.created_at.desc())
+        .first()
+    )
 
     customer_name = None
     customer_phone = None
