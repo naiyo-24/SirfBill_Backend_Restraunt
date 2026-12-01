@@ -226,7 +226,17 @@ def _enrich_plan_response(p: SubscriptionPlan) -> SubscriptionPlanResponse:
     - total_price: total price including GST
     - gst_note: 'GST (18%) Excluded'
     """
-    base, gst_amt, total = calculate_plan_amounts(p.price)
+    gst_enabled = getattr(p, "gst_applicable", True)
+    if gst_enabled:
+        base, gst_amt, total = calculate_plan_amounts(p.price)
+        gst_rate_val = 18.0
+        gst_note_val = "GST (18%) Excluded"
+    else:
+        base = Decimal(str(p.price or 0)).quantize(Decimal("0.01"))
+        gst_amt = Decimal("0.00")
+        total = base
+        gst_rate_val = 0.0
+        gst_note_val = "No GST"
 
     clean_base = int(base) if base == int(base) else float(base)
     clean_total = int(total) if total == int(total) else float(total)
@@ -238,15 +248,17 @@ def _enrich_plan_response(p: SubscriptionPlan) -> SubscriptionPlanResponse:
         description=p.description or f"{p.billing_cycle} plan: ₹{clean_base} base + 18% GST (Total ₹{clean_total}).",
         price=base,
         base_price=base,
-        gst_rate=18.0,
+        gst_applicable=gst_enabled,
+        discount_pct=getattr(p, "discount_pct", Decimal("0.00")),
+        gst_rate=gst_rate_val,
         gst_amount=gst_amt,
         total_price=total,
         currency=p.currency or "INR",
         billing_cycle=p.billing_cycle,
         duration_days=p.duration_days,
-        gst_note="GST (18%) Excluded",
-        price_display=f"₹{clean_base} (GST Excluded)",
-        total_display=f"₹{clean_total} (Incl. 18% GST)",
+        gst_note=gst_note_val,
+        price_display=f"₹{clean_base} (GST Excluded)" if gst_enabled else f"₹{clean_base}",
+        total_display=f"₹{clean_total} (Incl. 18% GST)" if gst_enabled else f"₹{clean_total}",
         features=p.features if p.features else DEFAULT_FEATURES,
         is_active=p.is_active,
         is_popular=p.is_popular,

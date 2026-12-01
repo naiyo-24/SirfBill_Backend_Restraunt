@@ -19,6 +19,8 @@ class SubscriptionPlan(Base):
     name = Column(String(100), nullable=False) # e.g. "SirfBill Restaurant Pro"
     description = Column(Text, nullable=True)
     price = Column(Numeric(10, 2), default=299.00, nullable=False) # 299.00 INR
+    gst_applicable = Column(Boolean, default=True, nullable=False) # 18% GST true/false
+    discount_pct = Column(Numeric(5, 2), default=0.00, nullable=False) # Discount percentage
     currency = Column(String(10), default="INR", nullable=False)
     billing_cycle = Column(String(20), default="MONTHLY", nullable=False) # MONTHLY, ANNUAL
     duration_days = Column(Integer, default=30, nullable=False)

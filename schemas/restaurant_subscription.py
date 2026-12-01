@@ -11,6 +11,8 @@ class SubscriptionPlanResponse(BaseModel):
     description: Optional[str] = None
     price: Decimal # Base price from database (GST excluded)
     base_price: Optional[Decimal] = None # Explicit Base price
+    gst_applicable: bool = True
+    discount_pct: Optional[Decimal] = Decimal("0.00")
     gst_rate: float = 18.0 # Standard 18% GST rate
     gst_amount: Optional[Decimal] = None # Calculated 18% GST
     total_price: Optional[Decimal] = None # Base + 18% GST
@@ -49,6 +51,8 @@ class SubscriptionPlanCreate(BaseModel):
     name: str
     description: Optional[str] = None
     price: Decimal
+    gst_applicable: Optional[bool] = True
+    discount_pct: Optional[Decimal] = Decimal("0.00")
     currency: Optional[str] = "INR"
     billing_cycle: Optional[str] = "MONTHLY"
     duration_days: Optional[int] = 30
@@ -61,6 +65,8 @@ class SubscriptionPlanUpdate(BaseModel):
     name: Optional[str] = None
     description: Optional[str] = None
     price: Optional[Decimal] = None
+    gst_applicable: Optional[bool] = None
+    discount_pct: Optional[Decimal] = None
     currency: Optional[str] = None
     billing_cycle: Optional[str] = None
     duration_days: Optional[int] = None

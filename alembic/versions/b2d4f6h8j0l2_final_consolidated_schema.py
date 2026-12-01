@@ -92,6 +92,8 @@ def upgrade() -> None:
         sa.Column('name', sa.String(length=100), nullable=False),
         sa.Column('description', sa.Text(), nullable=True),
         sa.Column('price', sa.Numeric(precision=10, scale=2), nullable=False),
+        sa.Column('gst_applicable', sa.Boolean(), server_default=sa.text('true'), nullable=False),
+        sa.Column('discount_pct', sa.Numeric(precision=5, scale=2), server_default='0.00', nullable=False),
         sa.Column('currency', sa.String(length=10), nullable=False),
         sa.Column('billing_cycle', sa.String(length=20), nullable=False),
         sa.Column('duration_days', sa.Integer(), nullable=False),
