@@ -14,7 +14,7 @@ import threading
 from typing import Optional, Annotated, Generator, Callable, Any
 from contextlib import contextmanager
 from functools import wraps
-from fastapi import Depends, HTTPException, status, Request, APIRoute
+from fastapi import Depends, HTTPException, status, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 from contextvars import ContextVar

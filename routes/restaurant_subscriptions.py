@@ -1694,7 +1694,7 @@ def view_subscription_invoice_html(
     """
     Renders the premium, attractive Tax Invoice & Subscription Challan.
     Features:
-    - SirfBill Restaurant | Powered By Naiyo24 Pvt. Ltd.
+    - SirfBill Restaurant | Developed by Naiyo24 Pvt. Ltd. & Powered by Incorvia Finance
     - Authorized Signatory stamp & signature
     - Itemized SaaS license with GST tax breakdown (9% CGST + 9% SGST)
     - Fully printable to PDF / A4 paper

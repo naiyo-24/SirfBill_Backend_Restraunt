@@ -451,7 +451,7 @@ def generate_bill_pdf(order, outlet, table_name="Takeaway") -> str:
     elements.append(Paragraph("Please visit again", center_sub))
     elements.append(Spacer(1, 2.5 * mm))
     elements.append(Paragraph("<b>Sirfbill</b>", brand_title))
-    elements.append(Paragraph("Powered By Naiyo24 Pvt. Ltd.", brand_sub))
+    elements.append(Paragraph("Developed by Naiyo24 Pvt. Ltd. & Powered by Incorvia Finance", brand_sub))
     elements.append(Spacer(1, 15 * mm)) # Space in the bottom before thermal paper cutter cut
 
     # Dynamic height calculation to guarantee continuous fit on ONE roll page without large trailing gaps:
