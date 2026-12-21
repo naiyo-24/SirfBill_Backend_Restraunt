@@ -1,5 +1,13 @@
-from .database import Base, engine, SessionLocal
+from .database import Base, engine, SessionLocal, get_db
+
+# For multi-tenant support
+from .database import get_default_db, get_db_for_db_name
+from .tenant_manager import TenantManager, get_active_tenants
+
 from .user import User
+
+# Multi-tenant: Master registry models (in a separate database)
+from .master_models import Tenant as MasterTenant
 
 # Retained shops and distributors for admin compatibility
 from .shop import Shop

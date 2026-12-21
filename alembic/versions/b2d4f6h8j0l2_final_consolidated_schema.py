@@ -30,6 +30,33 @@ def upgrade() -> None:
     op.execute(sa.text("CREATE EXTENSION IF NOT EXISTS pg_trgm;"))
     op.execute(sa.text("CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\";"))
 
+    # --- Table: tenants (Master DB multi-tenant registry) ---
+    if 'tenants' not in existing_tables:
+        op.create_table('tenants',
+        sa.Column('id', sa.UUID(), nullable=False),
+        sa.Column('name', sa.String(length=255), nullable=False),
+        sa.Column('subdomain', sa.String(length=100), nullable=False),
+        sa.Column('custom_domain', sa.String(length=255), nullable=True),
+        sa.Column('db_name', sa.String(length=100), nullable=False),
+        sa.Column('db_host', sa.String(length=100), nullable=True),
+        sa.Column('db_port', sa.Integer(), nullable=True),
+        sa.Column('is_active', sa.Boolean(), nullable=False, server_default='true'),
+        sa.Column('schema_version', sa.String(length=20), nullable=True),
+        sa.Column('config', sa.JSON(), nullable=True),
+        sa.Column('gst_applicable', sa.Boolean(), nullable=False, server_default='false'),
+        sa.Column('discount_pct', sa.Numeric(precision=5, scale=2), nullable=True),
+        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True),
+        sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True),
+        sa.PrimaryKeyConstraint('id'),
+        sa.UniqueConstraint('subdomain', name='uq_tenants_subdomain'),
+        sa.UniqueConstraint('db_name', name='uq_tenants_db_name')
+        )
+        op.create_index('ix_tenants_subdomain', 'tenants', ['subdomain'], unique=False)
+        op.create_index('ix_tenants_db_name', 'tenants', ['db_name'], unique=False)
+        op.create_index('ix_tenants_is_active', 'tenants', ['is_active'], unique=False)
+        op.create_index('ix_tenants_created_at', 'tenants', ['created_at'], unique=False)
+        op.create_index('ix_tenants_config_gin', 'tenants', ['config'], unique=False, postgresql_using='gin')
+
     # --- Table: hardware_products ---
     if 'hardware_products' not in existing_tables:
         op.create_table('hardware_products',
@@ -1235,6 +1262,10 @@ def upgrade() -> None:
         "ALTER TABLE hardware_products ADD COLUMN IF NOT EXISTS offer_price NUMERIC(10, 2);",
         "ALTER TABLE service_plans ADD COLUMN IF NOT EXISTS offer_price NUMERIC(10, 2);",
 
+        # subscription_plans
+        "ALTER TABLE subscription_plans ADD COLUMN IF NOT EXISTS gst_applicable BOOLEAN NOT NULL DEFAULT FALSE;",
+        "ALTER TABLE subscription_plans ADD COLUMN IF NOT EXISTS discount_pct NUMERIC(5, 2);",
+
         # High-performance Trigram GIN indexes
         "CREATE INDEX IF NOT EXISTS idx_menu_items_name_trgm ON restaurant_menu_items USING gin (name gin_trgm_ops);",
         "CREATE INDEX IF NOT EXISTS idx_menu_items_shortcode_trgm ON restaurant_menu_items USING gin (short_code gin_trgm_ops);",
@@ -1258,6 +1289,10 @@ def upgrade() -> None:
         "CREATE INDEX IF NOT EXISTS ix_restaurant_recipes_modifier_option_id ON restaurant_recipes(modifier_option_id);",
         "CREATE INDEX IF NOT EXISTS ix_restaurant_recipes_produced_ingredient_id ON restaurant_recipes(produced_ingredient_id);",
         "CREATE INDEX IF NOT EXISTS ix_restaurant_recipes_outlet_id ON restaurant_recipes(outlet_id);",
+
+        # subscription_plans
+        "ALTER TABLE subscription_plans ADD COLUMN IF NOT EXISTS gst_applicable BOOLEAN DEFAULT TRUE;",
+        "ALTER TABLE subscription_plans ADD COLUMN IF NOT EXISTS discount_pct NUMERIC(5, 2) DEFAULT 0.00;",
     ]
     for stmt in healing_statements:
         op.execute(sa.text(stmt))
@@ -1349,3 +1384,5 @@ def downgrade() -> None:
         op.drop_table('shops')
     if 'hardware_products' in existing_tables:
         op.drop_table('hardware_products')
+    if 'tenants' in existing_tables:
+        op.drop_table('tenants')

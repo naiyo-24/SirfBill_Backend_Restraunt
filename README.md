@@ -1207,6 +1207,133 @@ PYTHONPATH=. .venv/bin/python scripts/test_crm_and_reports.py
 
 ---
 
+## 🌐 Multi-Tenant SaaS Mode
+
+SirfBill supports **Multi-Tenant Architecture** where a single backend instance serves multiple restaurant clients, each with their own isolated PostgreSQL database.
+
+### 🏗️ Architecture Overview
+
+```mermaid
+flowchart TD
+    Master[SirfBill Master DB<br/>sirfbill_master] -->|Tenant Registry| TenantA[Tenant: Restaurant A<br/>DB: sirfbill_tenant_abc]
+    Master -->|Tenant Registry| TenantB[Tenant: Restaurant B<br/>DB: sirfbill_tenant_xyz]
+    
+    ClientA[Client A - POS App] --> TenantA
+    ClientB[Client B - Web Dashboard] --> TenantB
+    
+    subgraph "Single Backend Instance"
+        API[FastAPI Backend<br/>Port 8000]
+        Router[Tenant Router<br/>subdomain routing]
+        EngineCache[Engine Cache<br/>Thread-safe SQLAlchemy]
+    end
+    
+    TenantA --> API
+    TenantB --> API
+    API --> Router
+    Router --> EngineCache
+    EngineCache --> TenantA
+    EngineCache --> TenantB
+```
+
+### 🔧 Setup Instructions
+
+#### 1. Initialize Master Database
+
+Run once to create the master registry database and tables:
+
+```bash
+make init-master-db
+# or
+python scripts/init_master_db.py
+```
+
+This creates:
+- Database: `sirfbill_master`
+- Table: `tenants` (registry of all tenant databases)
+
+#### 2. Enable Multi-Tenant Mode
+
+Set the `TENANT_MODE` environment variable:
+
+```bash
+# In .env
+TENANT_MODE=enabled
+```
+
+Or run in tenant mode:
+
+```bash
+uvicorn main_tenant:app --reload
+```
+
+#### 3. Tenant Identification Methods
+
+The system identifies tenants via multiple methods:
+
+| Method | Example | Header/Header |
+|--------|---------|---------------|
+| Subdomain | `restaurant-a.sirfbill.com` | `Host` header |
+| Custom Domain | `pos.myrestaurant.com` | `Host` header |
+| JWT Claim | `{ "sub": "tenant_uuid" }` | `Authorization: Bearer <token>` |
+
+#### 4. Provisioning a New Tenant
+
+```bash
+make create-tenant NAME=restaurant-a USER=admin
+```
+
+Or programmatically:
+
+```python
+from models.tenant_manager import TenantManager
+
+tenant_mgr = TenantManager()
+tenant = tenant_mgr.create_tenant(
+    name="My Restaurant",
+    owner_user="admin@sirfbill.com",
+    subdomain="myrestaurant"
+)
+```
+
+### 🔌 API Endpoints for Multi-Tenant Mode
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/api/tenants` | List all tenants (admin only) |
+| `POST` | `/api/tenants` | Create new tenant |
+| `GET` | `/api/tenants/{tenant_id}` | Get tenant details |
+| `DELETE` | `/api/tenants/{tenant_id}` | Remove tenant (soft delete) |
+
+### 📊 Data Isolation Guarantees
+
+- **Database Isolation**: Each tenant gets their own PostgreSQL database
+- **Row Isolation**: All queries scoped to tenant context via `contextvars`
+- **No Cross-Tenant Queries**: SQLAlchemy engines never connect to wrong tenant database
+- **Cache Safety**: Engine cache keyed by tenant_id, immune to race conditions
+
+### 🔄 Migration from Single-Tenant
+
+The multi-tenant system maintains **backward compatibility**:
+
+1. Default database (`DB_NAME`) is served when `TENANT_MODE=disabled`
+2. Existing routes work without modification
+3. Existing tests pass without changes
+4. Gradual migration: enable tenant mode per route when ready
+
+### 📁 New Multi-Tenant Files
+
+| File | Purpose |
+|------|---------|
+| `models/master_database.py` | Master DB connection and base model |
+| `models/master_models.py` | Tenant registry model |
+| `models/tenant_manager.py` | Tenant database provisioning |
+| `models/database.py` | Dynamic engine caching |
+| `dependencies_tenant.py` | Tenant-aware dependencies |
+| `main_tenant.py` | Multi-tenant entry point |
+| `scripts/init_master_db.py` | Master DB initialization script |
+
+---
+
 ## 🚦 Standard HTTP Status Codes & Error Formats
 
 | HTTP Status | Meaning | Typical Usage |
