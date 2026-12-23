@@ -100,12 +100,12 @@ def migrate_shop(
                 query = sa.select(table).where(table.c.id == shop_id)
             elif "shop_id" in cols:
                 query = sa.select(table).where(table.c.shop_id == shop_id)
-            elif "tenant_id" in cols:
-                query = sa.select(table).where(table.c.tenant_id == shop_id)
             elif "outlet_id" in cols:
                 if not outlet_ids:
                     continue
                 query = sa.select(table).where(table.c.outlet_id.in_(outlet_ids))
+            elif "tenant_id" in cols:
+                query = sa.select(table).where(table.c.tenant_id == shop_id)
             elif "order_id" in cols:
                 if not order_ids:
                     continue
