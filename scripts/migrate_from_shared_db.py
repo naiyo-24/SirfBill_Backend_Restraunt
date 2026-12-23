@@ -87,6 +87,8 @@ def migrate_shop(
                 {"sid": shop_id},
             ).fetchall()
         ]
+        if shop_id not in outlet_ids:
+            outlet_ids.append(shop_id)
         order_ids = []
         ticket_ids = []
 
