@@ -90,6 +90,8 @@ def migrate_shop(
         order_ids = []
         ticket_ids = []
 
+        SHARED_LOOKUP_TABLES = {"hardware_products", "service_plans", "subscription_plans"}
+
         for table in Base.metadata.sorted_tables:
             cols = [c.name for c in table.columns]
             if table.name == "shops":
@@ -98,15 +100,22 @@ def migrate_shop(
                 query = sa.select(table).where(table.c.shop_id == shop_id)
             elif "tenant_id" in cols:
                 query = sa.select(table).where(table.c.tenant_id == shop_id)
-            elif "outlet_id" in cols and outlet_ids:
+            elif "outlet_id" in cols:
+                if not outlet_ids:
+                    continue
                 query = sa.select(table).where(table.c.outlet_id.in_(outlet_ids))
-            elif "order_id" in cols and order_ids:
+            elif "order_id" in cols:
+                if not order_ids:
+                    continue
                 query = sa.select(table).where(table.c.order_id.in_(order_ids))
-            elif "ticket_id" in cols and ticket_ids:
+            elif "ticket_id" in cols:
+                if not ticket_ids:
+                    continue
                 query = sa.select(table).where(table.c.ticket_id.in_(ticket_ids))
-            else:
-                # Shared lookup tables (e.g. service_plans, subscription_plans, hardware_products)
+            elif table.name in SHARED_LOOKUP_TABLES:
                 query = sa.select(table)
+            else:
+                continue
 
             rows = [dict(r._mapping) for r in src_conn.execute(query).fetchall()]
             if not rows:
