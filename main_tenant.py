@@ -55,6 +55,7 @@ async def tenant_routing_middleware(request: Request, call_next):
             try:
                 db_name = get_db_name_for_tenant(tenant_id, master_db)
                 set_tenant_context(tenant_id, db_name)
+                print(f"🗄️ [TENANT DB] {request.method} {request.url.path} -> tenant={tenant_id} db={db_name}")
             except HTTPException:
                 # Tenant not found or inactive
                 raise HTTPException(
