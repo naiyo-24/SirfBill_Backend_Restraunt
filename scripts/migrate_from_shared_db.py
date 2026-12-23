@@ -75,18 +75,47 @@ def migrate_shop(
     with src_engine.connect() as src_conn, target_engine.begin() as tgt_conn:
         tgt_conn.execute(text("SET session_replication_role = 'replica'"))
 
+        # Clear target tables so re-runs are idempotent and clean
+        for table in reversed(Base.metadata.sorted_tables):
+            tgt_conn.execute(text(f'TRUNCATE TABLE public."{table.name}" CASCADE'))
+
+        # Collect IDs belonging to this shop for child-table filtering
+        outlet_ids = [
+            r[0]
+            for r in src_conn.execute(
+                text("SELECT id FROM public.restaurant_outlets WHERE shop_id = :sid"),
+                {"sid": shop_id},
+            ).fetchall()
+        ]
+        order_ids = []
+        ticket_ids = []
+
         for table in Base.metadata.sorted_tables:
             cols = [c.name for c in table.columns]
             if table.name == "shops":
                 query = sa.select(table).where(table.c.id == shop_id)
             elif "shop_id" in cols:
                 query = sa.select(table).where(table.c.shop_id == shop_id)
+            elif "tenant_id" in cols:
+                query = sa.select(table).where(table.c.tenant_id == shop_id)
+            elif "outlet_id" in cols and outlet_ids:
+                query = sa.select(table).where(table.c.outlet_id.in_(outlet_ids))
+            elif "order_id" in cols and order_ids:
+                query = sa.select(table).where(table.c.order_id.in_(order_ids))
+            elif "ticket_id" in cols and ticket_ids:
+                query = sa.select(table).where(table.c.ticket_id.in_(ticket_ids))
             else:
+                # Shared lookup tables (e.g. service_plans, subscription_plans, hardware_products)
                 query = sa.select(table)
 
             rows = [dict(r._mapping) for r in src_conn.execute(query).fetchall()]
             if not rows:
                 continue
+
+            if table.name == "restaurant_orders":
+                order_ids = [r["id"] for r in rows]
+            elif table.name == "restaurant_kitchen_tickets":
+                ticket_ids = [r["id"] for r in rows]
 
             stmt = pg_insert(table).values(rows).on_conflict_do_nothing()
             tgt_conn.execute(stmt)
