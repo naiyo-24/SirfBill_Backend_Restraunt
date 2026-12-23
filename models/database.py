@@ -88,14 +88,16 @@ def get_default_db() -> Generator:
 
 
 # Keep this for backward compatibility with existing code
-# Routes will need to be updated one by one to use tenant-aware sessions
 def get_db() -> Generator:
     """
-    Default database dependency.
-    DEPRECATED: Use get_tenant_db() from dependencies_tenant.py for multi-tenant mode.
-    This is kept for backward compatibility.
+    Tenant-aware database dependency.
+    Uses the active tenant's database from tenant context if set (e.g. by
+    tenant_routing_middleware in main_tenant.py), otherwise falls back to DB_NAME.
     """
-    yield from get_default_db()
+    from dependencies_tenant import get_tenant_context
+    ctx = get_tenant_context()
+    db_name = ctx.get("db_name") or DB_NAME
+    yield from get_db_for_db_name(db_name)
 
 
 # ============================================================================
