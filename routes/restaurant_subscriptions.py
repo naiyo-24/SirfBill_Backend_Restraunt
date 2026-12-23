@@ -920,7 +920,7 @@ def create_razorpay_order(
                         "order_id": str(order_id)
                     }
                 }
-                if payload.callback_url:
+                if payload.callback_url and payload.callback_url.startswith("https://"):
                     plink_payload["callback_url"] = payload.callback_url
                     plink_payload["callback_method"] = "get"
                 plink = client.payment_link.create(plink_payload)
