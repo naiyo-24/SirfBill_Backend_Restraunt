@@ -65,11 +65,33 @@ async def tenant_routing_middleware(request: Request, call_next):
             finally:
                 master_db.close()
         else:
-            # No JWT provided - could be a public endpoint
-            if request.method != "OPTIONS" and request.url.path.startswith("/api/"):
-                has_auth = bool(request.headers.get("authorization") or request.headers.get("Authorization"))
-                print(f"⚠️ [TENANT DB] {request.method} {request.url.path} -> NO tenant_id (has_auth={has_auth})")
-            set_tenant_context(None, None)
+            # No JWT provided - try resolving tenant from Origin/Referer subdomain
+            origin = request.headers.get("origin") or request.headers.get("referer") or ""
+            subdomain = None
+            if origin:
+                from urllib.parse import urlparse
+                host = urlparse(origin).hostname or ""
+                parts = host.split(".")
+                if len(parts) >= 3 and parts[0] not in ("www", "api"):
+                    subdomain = parts[0]
+
+            if subdomain:
+                master_db = next(get_master_db())
+                try:
+                    from models.master_models import Tenant
+                    tenant = master_db.query(Tenant).filter(
+                        Tenant.subdomain == subdomain,
+                        Tenant.is_active == True
+                    ).first()
+                    if tenant:
+                        set_tenant_context(str(tenant.id), tenant.db_name)
+                        print(f"🌐 [TENANT SUBDOMAIN] {request.method} {request.url.path} -> subdomain={subdomain} db={tenant.db_name}")
+                    else:
+                        set_tenant_context(None, None)
+                finally:
+                    master_db.close()
+            else:
+                set_tenant_context(None, None)
 
     except Exception as e:
         # Log the error but don't block public routes
