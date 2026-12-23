@@ -925,6 +925,7 @@ def create_razorpay_order(
                     plink_payload["callback_method"] = "get"
                 plink = client.payment_link.create(plink_payload)
                 payment_link_url = plink.get("short_url")
+                print(f"[Razorpay PaymentLink Success] {payment_link_url}")
             except Exception as pl_err:
                 print(f"[Razorpay PaymentLink Note] {pl_err}")
                 payment_link_url = None
