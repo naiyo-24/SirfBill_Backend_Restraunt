@@ -66,6 +66,9 @@ async def tenant_routing_middleware(request: Request, call_next):
                 master_db.close()
         else:
             # No JWT provided - could be a public endpoint
+            if request.method != "OPTIONS" and request.url.path.startswith("/api/"):
+                has_auth = bool(request.headers.get("authorization") or request.headers.get("Authorization"))
+                print(f"⚠️ [TENANT DB] {request.method} {request.url.path} -> NO tenant_id (has_auth={has_auth})")
             set_tenant_context(None, None)
 
     except Exception as e:

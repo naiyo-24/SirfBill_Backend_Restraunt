@@ -154,7 +154,8 @@ def verify_otp(request: VerifyOTPRequest, db: Session = Depends(get_db)):
     # Generate JWT
     access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     access_token = create_access_token(
-        data={"sub": str(user.id)}, expires_delta=access_token_expires
+        data={"sub": str(user.id), "tenant_id": str(user.tenant_id) if user.tenant_id else None},
+        expires_delta=access_token_expires
     )
     
     return {
@@ -197,7 +198,8 @@ def admin_login(request: AdminLoginRequest, db: Session = Depends(get_db)):
     # Generate JWT
     access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     access_token = create_access_token(
-        data={"sub": str(user.id)}, expires_delta=access_token_expires
+        data={"sub": str(user.id), "tenant_id": str(user.tenant_id) if user.tenant_id else None},
+        expires_delta=access_token_expires
     )
     
     # Fetch assigned outlet strictly scoped to user's tenant
