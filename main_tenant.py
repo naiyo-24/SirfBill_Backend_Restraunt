@@ -242,6 +242,13 @@ def create_app():
     app.include_router(service_plans_router)
     app.include_router(tenants_router)
 
+    from fastapi.staticfiles import StaticFiles
+    for folder in ("uploads", "uploads/inventory", "uploads/shop", "uploads/kots", "uploads/bills"):
+        os.makedirs(folder, exist_ok=True)
+    app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
+    if os.path.isdir("downloads"):
+        app.mount("/downloads", StaticFiles(directory="downloads"), name="downloads")
+
     return app
 
 
