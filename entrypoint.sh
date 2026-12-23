@@ -28,4 +28,4 @@ fi
 # 3. Launch Uvicorn Server
 SERVER_PORT="${PORT:-8033}"
 echo "[Entrypoint] Starting FastAPI server on port ${SERVER_PORT}..."
-exec uvicorn main:app --host 0.0.0.0 --port "${SERVER_PORT}" "$@"
+exec uvicorn main_tenant:app --host 0.0.0.0 --port "${SERVER_PORT}" "$@"
