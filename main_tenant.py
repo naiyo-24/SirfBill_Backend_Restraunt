@@ -165,10 +165,56 @@ def create_app():
 
     # ========================================================================
     # IMPORT AND MOUNT ROUTES
-    # TODO: Routes need to be updated one by one
     # ========================================================================
-    # from routes.restaurant_orders import router as restaurant_orders_router
-    # app.include_router(restaurant_orders_router)
+    from routes.user import router as user_router, admin_router as user_admin_router
+    from routes.auth import router as auth_router, alias_router as auth_alias_router
+    from routes.shop_admin import router as shop_admin_router, alias_router as shop_alias_router
+    from routes.shop_settings import router as shop_settings_router
+    from routes.distributor_admin import router as distributor_admin_router
+    from routes.app_version import router as app_version_router
+    from routes.restaurant_outlets import router as restaurant_outlets_router
+    from routes.restaurant_menu import router as restaurant_menu_router
+    from routes.restaurant_tables import router as restaurant_tables_router
+    from routes.restaurant_orders import router as restaurant_orders_router, customer_dining_router
+    from routes.restaurant_kitchen import router as restaurant_kitchen_router
+    from routes.restaurant_tenders import router as restaurant_tenders_router
+    from routes.restaurant_shifts import router as restaurant_shifts_router
+    from routes.restaurant_reports import router as restaurant_reports_router
+    from routes.restaurant_inventory import router as restaurant_inventory_router
+    from routes.restaurant_stock_transfer import router as restaurant_stock_transfer_router
+    from routes.restaurant_crm import router as restaurant_crm_router
+    from routes.restaurant_procurement import router as restaurant_procurement_router
+    from routes.restaurant_subscriptions import router as restaurant_subscriptions_router
+    from routes.hardware_products import router as hardware_router
+    from routes.service_plans import router as service_plans_router
+    from routes.tenants import router as tenants_router
+
+    app.include_router(user_router)
+    app.include_router(user_admin_router)
+    app.include_router(auth_router)
+    app.include_router(auth_alias_router)
+    app.include_router(shop_admin_router)
+    app.include_router(shop_alias_router)
+    app.include_router(shop_settings_router)
+    app.include_router(distributor_admin_router)
+    app.include_router(app_version_router)
+    app.include_router(restaurant_outlets_router)
+    app.include_router(restaurant_menu_router)
+    app.include_router(restaurant_tables_router)
+    app.include_router(restaurant_orders_router)
+    app.include_router(customer_dining_router)
+    app.include_router(restaurant_kitchen_router)
+    app.include_router(restaurant_tenders_router)
+    app.include_router(restaurant_shifts_router)
+    app.include_router(restaurant_reports_router)
+    app.include_router(restaurant_inventory_router)
+    app.include_router(restaurant_stock_transfer_router)
+    app.include_router(restaurant_crm_router)
+    app.include_router(restaurant_procurement_router)
+    app.include_router(restaurant_subscriptions_router)
+    app.include_router(hardware_router)
+    app.include_router(service_plans_router)
+    app.include_router(tenants_router)
 
     return app
 
