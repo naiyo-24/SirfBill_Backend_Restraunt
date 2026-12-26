@@ -18,6 +18,7 @@ from models.user import User
 from models.restaurant_outlet import RestaurantOutlet
 from models.restaurant_ingredient import RestaurantIngredient, RestaurantIngredientCategory
 from models.restaurant_procurement import RestaurantSupplier
+from models.distributor import Distributor
 from models.restaurant_menu import RestaurantMenuItem, RestaurantMenuCategory
 from models.restaurant_recipe import RestaurantRecipe
 from models.restaurant_stock_ledger import RestaurantStockLedger
@@ -627,7 +628,27 @@ def create_ingredient(
             RestaurantSupplier.id == payload.primary_supplier_id
         ).first()
         if not supplier:
-            raise HTTPException(status_code=400, detail="Primary supplier not found")
+            dist = db.query(Distributor).filter(
+                Distributor.id == payload.primary_supplier_id
+            ).first()
+            if dist:
+                supplier = RestaurantSupplier(
+                    id=dist.id,
+                    outlet_id=outlet.id,
+                    tenant_id=outlet.tenant_id,
+                    name=dist.name,
+                    contact_person=dist.contact_person,
+                    phone=dist.phone,
+                    email=dist.email,
+                    address=dist.address,
+                    gstin=dist.gstin,
+                    notes=dist.notes,
+                    is_active=dist.is_active if dist.is_active is not None else True,
+                )
+                db.add(supplier)
+                db.flush()
+            else:
+                raise HTTPException(status_code=400, detail="Primary supplier not found")
 
     ingredient = RestaurantIngredient(
         outlet_id=outlet.id,
