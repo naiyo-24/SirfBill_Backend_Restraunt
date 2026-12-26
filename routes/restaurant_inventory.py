@@ -17,6 +17,7 @@ from models.database import get_db
 from models.user import User
 from models.restaurant_outlet import RestaurantOutlet
 from models.restaurant_ingredient import RestaurantIngredient, RestaurantIngredientCategory
+from models.restaurant_supplier import RestaurantSupplier
 from models.restaurant_menu import RestaurantMenuItem, RestaurantMenuCategory
 from models.restaurant_recipe import RestaurantRecipe
 from models.restaurant_stock_ledger import RestaurantStockLedger
@@ -620,6 +621,13 @@ def create_ingredient(
         cost_unit = (cost_purchase / conv_factor).quantize(Decimal("0.01"))
     else:
         cost_unit = Decimal(str(payload.cost_per_unit or 0.0))
+
+    if payload.primary_supplier_id:
+        supplier = db.query(RestaurantSupplier).filter(
+            RestaurantSupplier.id == payload.primary_supplier_id
+        ).first()
+        if not supplier:
+            raise HTTPException(status_code=400, detail="Primary supplier not found")
 
     ingredient = RestaurantIngredient(
         outlet_id=outlet.id,
