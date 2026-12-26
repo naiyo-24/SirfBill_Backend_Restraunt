@@ -17,7 +17,7 @@ from models.database import get_db
 from models.user import User
 from models.restaurant_outlet import RestaurantOutlet
 from models.restaurant_ingredient import RestaurantIngredient, RestaurantIngredientCategory
-from models.restaurant_supplier import RestaurantSupplier
+from models.restaurant_procurement import RestaurantSupplier
 from models.restaurant_menu import RestaurantMenuItem, RestaurantMenuCategory
 from models.restaurant_recipe import RestaurantRecipe
 from models.restaurant_stock_ledger import RestaurantStockLedger
