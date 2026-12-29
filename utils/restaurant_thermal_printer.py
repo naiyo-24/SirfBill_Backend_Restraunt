@@ -282,12 +282,15 @@ def generate_bill_pdf(order, outlet, table_name="Takeaway") -> str:
     # Restaurant Branding Header
     # 0. Restaurant Logo (if configured)
     logo_file = None
+    raw_logo = None
     if outlet and outlet.logo_url:
-        cleaned_path = outlet.logo_url.lstrip("/")
-        if os.path.exists(cleaned_path):
-            logo_file = cleaned_path
+        raw_logo = outlet.logo_url
     elif outlet and outlet.service_settings and outlet.service_settings.get("logo_url"):
-        cleaned_path = str(outlet.service_settings.get("logo_url")).lstrip("/")
+        raw_logo = str(outlet.service_settings.get("logo_url"))
+
+    if raw_logo:
+        from urllib.parse import urlparse
+        cleaned_path = urlparse(raw_logo).path.lstrip("/") if raw_logo.startswith(("http://", "https://")) else raw_logo.lstrip("/")
         if os.path.exists(cleaned_path):
             logo_file = cleaned_path
 
