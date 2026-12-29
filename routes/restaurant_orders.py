@@ -924,6 +924,13 @@ def send_to_kitchen(
         )
 
     db.commit()
+    ws_manager.broadcast_sync(
+        "kds.ticket_created",
+        tenant_id=order.tenant_id,
+        outlet_id=order.outlet_id,
+        order_id=order.id,
+        status=order.status,
+    )
     table_name = "Takeaway"
     if order.table_id:
         table_obj = db.query(RestaurantTable).filter(RestaurantTable.id == order.table_id).first()

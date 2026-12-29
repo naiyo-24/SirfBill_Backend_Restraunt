@@ -29,6 +29,7 @@ class ConnectionManager:
             self._loop = asyncio.get_running_loop()
         key = (str(tenant_id), str(outlet_id))
         self.outlet_connections.setdefault(key, set()).add(websocket)
+        print(f"🔌 [WS CONNECT] tenant={tenant_id} outlet={outlet_id} total={len(self.outlet_connections[key])}")
 
     def disconnect_outlet(self, websocket: WebSocket, tenant_id: str, outlet_id: str) -> None:
         key = (str(tenant_id), str(outlet_id))
@@ -111,6 +112,7 @@ class ConnectionManager:
             payload.update(extra)
 
         if tenant_id and outlet_id and (str(tenant_id), str(outlet_id)) in self.outlet_connections:
+            print(f"📡 [WS BROADCAST] {event} -> tenant={tenant_id} outlet={outlet_id}")
             asyncio.run_coroutine_threadsafe(
                 self.broadcast_to_outlet(str(tenant_id), str(outlet_id), payload),
                 self._loop,
