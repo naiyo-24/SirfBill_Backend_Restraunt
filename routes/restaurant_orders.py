@@ -261,7 +261,7 @@ def create_order(
     db.commit()
     db.refresh(order)
     ws_manager.broadcast_sync(
-        "order.updated",
+        "order.created",
         tenant_id=order.tenant_id,
         outlet_id=order.outlet_id,
         order_id=order.id,
