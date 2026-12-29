@@ -7,6 +7,7 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 
 from models.database import get_db
+from utils.ws_manager import ws_manager
 from models.user import User
 from models.restaurant_outlet import RestaurantOutlet
 from models.restaurant_table import RestaurantTable
@@ -153,12 +154,16 @@ def create_order(
         if not db.query(RestaurantCustomer).filter(RestaurantCustomer.id == valid_customer_id).first():
             valid_customer_id = None
 
+    initial_status = (payload.status or "OPEN").upper()
+    if initial_status not in ("OPEN", "HOLD"):
+        initial_status = "OPEN"
+
     order = RestaurantOrder(
         outlet_id=outlet.id,
         tenant_id=outlet.tenant_id,
         order_number=order_num,
         order_type=payload.order_type,
-        status="OPEN",
+        status=initial_status,
         table_id=resolved_table_id,
         customer_id=valid_customer_id,
         customer_name=payload.customer_name,
@@ -1967,5 +1972,6 @@ def cancel_customer_qr_order(
     order.status = "CANCELLED"
     db.commit()
     db.refresh(order)
+    ws_manager.broadcast_sync("qr_order.cancelled", tenant_id=order.tenant_id, outlet_id=order.outlet_id, order_id=order.id, status="CANCELLED")
     return order
 

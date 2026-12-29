@@ -56,6 +56,7 @@ class RestaurantOrderCreate(BaseModel):
     customer_phone: Optional[str] = None
     notes: Optional[str] = None
     payment_method: Optional[str] = "CASH" # CASH, UPI, CARD, DUE
+    status: Optional[str] = None # OPEN, HOLD
     idempotency_key: Optional[str] = None
     lines: List[RestaurantOrderLineCreate] = []
     items: List[RestaurantOrderLineCreate] = []

@@ -214,6 +214,7 @@ def create_app():
     from routes.hardware_products import router as hardware_router
     from routes.service_plans import router as service_plans_router
     from routes.tenants import router as tenants_router
+    from routes.restaurant_ws import router as restaurant_ws_router
 
     app.include_router(user_router)
     app.include_router(user_admin_router)
@@ -241,6 +242,7 @@ def create_app():
     app.include_router(hardware_router)
     app.include_router(service_plans_router)
     app.include_router(tenants_router)
+    app.include_router(restaurant_ws_router)
 
     from fastapi.staticfiles import StaticFiles
     for folder in ("uploads", "uploads/inventory", "uploads/shop", "uploads/kots", "uploads/bills"):
