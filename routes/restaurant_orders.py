@@ -1287,9 +1287,20 @@ def settle_order(
             "order_id": order_id
         }
 
-    settled_amount = Decimal(str(payload.get("settled_amount") or order.grand_total))
+    payments = payload.get("payments") or payload.get("tenders")
     discount_amount = Decimal(str(payload.get("discount_amount") or 0.0))
-    pay_method = (payload.get("payment_method") or payload.get("method") or order.payment_method or "CASH").upper()
+
+    if payments and isinstance(payments, list) and len(payments) > 0:
+        valid_payments = [p for p in payments if Decimal(str(p.get("amount") or 0)) > 0]
+        if not valid_payments:
+            raise HTTPException(status_code=400, detail="Split payments must contain at least one positive amount")
+        settled_amount = sum((Decimal(str(p["amount"])) for p in valid_payments), Decimal("0.00"))
+        methods = {str(p.get("method") or p.get("payment_method") or "CASH").upper() for p in valid_payments}
+        pay_method = "SPLIT" if len(methods) > 1 or len(valid_payments) > 1 else next(iter(methods))
+    else:
+        valid_payments = None
+        settled_amount = Decimal(str(payload.get("settled_amount") or order.grand_total))
+        pay_method = (payload.get("payment_method") or payload.get("method") or order.payment_method or "CASH").upper()
 
     order.paid_amount = settled_amount
     order.payment_method = pay_method
@@ -1315,17 +1326,32 @@ def settle_order(
         )
         line.kot_status = "SERVED"
 
-    # Record settlement transaction in restaurant_tenders table
-    tender = RestaurantTender(
-        order_id=order.id,
-        tenant_id=order.tenant_id,
-        method=pay_method,
-        amount=settled_amount,
-        reference=payload.get("reference") or payload.get("transaction_id"),
-        status="COMPLETED",
-        cashier_id=current_user.id if current_user else None
-    )
-    db.add(tender)
+    # Record settlement transaction(s) in restaurant_tenders table
+    if valid_payments:
+        for p in valid_payments:
+            p_method = str(p.get("method") or p.get("payment_method") or "CASH").upper()
+            p_amount = Decimal(str(p["amount"]))
+            p_ref = p.get("reference") or p.get("transaction_id") or payload.get("reference")
+            db.add(RestaurantTender(
+                order_id=order.id,
+                tenant_id=order.tenant_id,
+                method=p_method,
+                amount=p_amount,
+                reference=p_ref,
+                status="COMPLETED",
+                cashier_id=current_user.id if current_user else None
+            ))
+    else:
+        tender = RestaurantTender(
+            order_id=order.id,
+            tenant_id=order.tenant_id,
+            method=pay_method,
+            amount=settled_amount,
+            reference=payload.get("reference") or payload.get("transaction_id"),
+            status="COMPLETED",
+            cashier_id=current_user.id if current_user else None
+        )
+        db.add(tender)
 
     if order.table_id:
         table = db.query(RestaurantTable).filter(RestaurantTable.id == order.table_id).first()
