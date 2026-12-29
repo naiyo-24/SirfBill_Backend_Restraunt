@@ -54,13 +54,14 @@ class ConnectionManager:
                 self.order_connections.pop(key, None)
 
     async def _send_to_set(self, sockets: Set[WebSocket], message: str) -> Set[WebSocket]:
-        dead: Set[WebSocket] = set()
-        for ws in list(sockets):
-            try:
-                await ws.send_text(message)
-            except Exception:
-                dead.add(ws)
-        return dead
+        targets = list(sockets)
+        if not targets:
+            return set()
+        results = await asyncio.gather(
+            *(ws.send_text(message) for ws in targets),
+            return_exceptions=True,
+        )
+        return {ws for ws, res in zip(targets, results) if isinstance(res, Exception)}
 
     async def broadcast_to_outlet(self, tenant_id: str, outlet_id: str, payload: dict) -> None:
         key = (str(tenant_id), str(outlet_id))
