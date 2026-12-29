@@ -1934,3 +1934,38 @@ def get_customer_order_status(
 
     return order
 
+
+@customer_dining_router.post("/orders/{order_id}/cancel", response_model=RestaurantOrderResponse)
+def cancel_customer_qr_order(
+    order_id: str,
+    db: Session = Depends(get_db)
+):
+    """
+    Allow a customer to cancel their QR order ONLY while it is still
+    awaiting counter confirmation (status == 'PENDING_CONFIRMATION').
+    """
+    parsed_uuid = None
+    try:
+        parsed_uuid = UUID(str(order_id))
+    except (ValueError, TypeError):
+        pass
+
+    query = db.query(RestaurantOrder).options(joinedload(RestaurantOrder.lines))
+    order = query.filter(RestaurantOrder.id == parsed_uuid).first() if parsed_uuid else None
+    if not order:
+        order = query.filter(RestaurantOrder.order_number == str(order_id)).first()
+
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+
+    if order.status != "PENDING_CONFIRMATION":
+        raise HTTPException(
+            status_code=400,
+            detail="Order has already been confirmed by the counter and cannot be cancelled."
+        )
+
+    order.status = "CANCELLED"
+    db.commit()
+    db.refresh(order)
+    return order
+
