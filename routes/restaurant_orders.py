@@ -486,7 +486,7 @@ def update_order_items(
 
     db.commit()
     db.refresh(order)
-    return order
+
 
 
 @router.post("/{order_id}/discount", response_model=RestaurantOrderResponse)
@@ -540,7 +540,7 @@ def apply_order_discount(
 
     db.commit()
     db.refresh(order)
-    return order
+
 
 
 def _deduct_order_line_stock(
@@ -1112,6 +1112,7 @@ def transition_order_status(
 
     db.commit()
     db.refresh(order)
+
     return {
         "id": str(order.id),
         "outlet_id": str(order.outlet_id),
@@ -1268,7 +1269,7 @@ def void_order_item(
 
     db.commit()
     db.refresh(order)
-    return order
+
 
 
 @router.post("/{order_id}/settle")
@@ -1572,7 +1573,7 @@ def reject_qr_order(
 
     db.commit()
     db.refresh(order)
-    return order
+
 
 
 # =====================================================================
@@ -1963,6 +1964,14 @@ def customer_place_order(
 
     db.commit()
     db.refresh(order)
+
+    ws_manager.broadcast_sync(
+        "qr_order.created",
+        tenant_id=order.tenant_id,
+        outlet_id=order.outlet_id,
+        order_id=order.id,
+        status=order.status,
+    )
     return order
 
 
@@ -2025,6 +2034,6 @@ def cancel_customer_qr_order(
     order.status = "CANCELLED"
     db.commit()
     db.refresh(order)
-    ws_manager.broadcast_sync("qr_order.cancelled", tenant_id=order.tenant_id, outlet_id=order.outlet_id, order_id=order.id, status="CANCELLED")
+
     return order
 
