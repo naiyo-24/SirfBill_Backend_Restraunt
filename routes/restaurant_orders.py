@@ -1398,6 +1398,19 @@ def settle_order(
     except Exception as e:
         print(f"Error generating thermal bill PDF in settle: {e}")
 
+    ws_manager.broadcast_sync(
+        "order.settled",
+        tenant_id=order.tenant_id,
+        outlet_id=order.outlet_id,
+        order_id=order.id,
+        status=order.status,
+        extra={
+            "bill_pdf_url": bill_pdf_url,
+            "order_number": order.order_number,
+            "grand_total": float(order.grand_total),
+        },
+    )
+
     return {
         "status": "SETTLED",
         "order_id": str(order.id),
